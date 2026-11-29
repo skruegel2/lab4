@@ -17,7 +17,9 @@ static inline uint32 invert(uint32 n) { return n ^ negativeone; }
 // You have already been told about the most likely places where you should use locks. You may use 
 // additional locks if it is really necessary.
 
-static lock_t dfs_lock;
+static lock_t cache_lock;
+static lock_t inode_lock;
+static lock_t fbv_lock;
 
 typedef struct dfs_cache_slot {
   Link *l;          // ptr to dynamically allocated AQueue link
@@ -33,7 +35,6 @@ static dfs_cache_slot cache[DFS_CACHE_SLOTS];
 static Queue free_cache_q;  // Tracks available empty slots
 static Queue fifo_cache_q;  // Tracks allocated slots in FIFO order
 
-static lock_t cache_lock;
 
 // Cumulative cache and physical disk counters
 static uint32 cache_hits = 0;
@@ -60,7 +61,8 @@ void DfsModuleInit() {
   int i;
 // You essentially set the file system as invalid and then open 
 // using DfsOpenFileSystem().
-  dfs_lock = LockCreate();
+  inode_lock = LockCreate();
+  fbv_lock = LockCreate();
   cache_lock = LockCreate();
 
   // Initialize the empty and active FIFO queues
@@ -282,7 +284,7 @@ int DfsAllocateBlock() {
   total_fbv_ints = sb.total_fs_blocks / 32;
 
   // Acquire lock before reading the shared fbv
-  LockHandleAcquire(dfs_lock);
+  LockHandleAcquire(fbv_lock);
 
   for (i = 0; i < total_fbv_ints; i++) {
     // If the integer is not completely full of 1s
@@ -305,7 +307,7 @@ int DfsAllocateBlock() {
   }
 
   // Release the lock after modifying
-  LockHandleRelease(dfs_lock);
+  LockHandleRelease(fbv_lock);
 
   // Return handle or DFS_FAIL
   return blocknum;
@@ -340,13 +342,13 @@ int DfsFreeBlock(uint32 blocknum) {
   mask = invert(1 << bit_index);
 
   // Acquire lock before modifying fbv
-  LockHandleAcquire(dfs_lock);
+  LockHandleAcquire(fbv_lock);
 
   // Use bitwise AND to clear the specific bit to 0 (free)
   fbv[array_index] &= mask;
 
   // Release lock
-  LockHandleRelease(dfs_lock);
+  LockHandleRelease(fbv_lock);
 
   // Evict and discard if this freed block is currently in the buffer cache
   LockHandleAcquire(cache_lock);
@@ -609,18 +611,18 @@ int DfsInodeOpen(char *filename) {
     return DFS_FAIL;
   }  
 
+  LockHandleAcquire(inode_lock);
+
   // First, check if the file already exists
   handle = DfsInodeFilenameExists(filename);
   if (handle != DFS_FAIL) {
+    LockHandleRelease(inode_lock);
     return handle;
   }
 
   // Not found, so allocate a new inode
   // Set default handle to fail in case inode table completely full
   handle = DFS_FAIL;
-
-  // Acquire lock before modifying shared inodes array
-  LockHandleAcquire(dfs_lock);
 
   for(i = 0; i < sb.num_inodes; i++) {
     if (inodes[i].inuse == 0) {
@@ -651,7 +653,7 @@ int DfsInodeOpen(char *filename) {
     }
   }
   // Release the lock
-  LockHandleRelease(dfs_lock);
+  LockHandleRelease(inode_lock);
   
   return handle;
 }
@@ -720,9 +722,12 @@ int DfsInodeDelete(uint32 handle) {
   }
 
   // 5. Mark the inodes as free
-  LockHandleAcquire(dfs_lock);
+  LockHandleAcquire(inode_lock);
+  inodes[handle].file_size = 0;
+  inodes[handle].indirect = 0;
+  inodes[handle].double_indirect = 0;
   inodes[handle].inuse = 0;
-  LockHandleRelease(dfs_lock);
+  LockHandleRelease(inode_lock);
 
   return DFS_SUCCESS;
 }
@@ -743,19 +748,20 @@ int DfsInodeRename(char* oldname, char* newname)
     return DFS_FAIL;
   }
 
+  LockHandleAcquire(inode_lock);
+
   // Ensure the new filename isn't already in use
   if (DfsInodeFilenameExists(newname) != DFS_FAIL) {
+    LockHandleRelease(inode_lock);
     return DFS_FAIL;
   }
 
   // Find the existing file
   handle = DfsInodeFilenameExists(oldname);
   if (handle == DFS_FAIL) {
+    LockHandleRelease(inode_lock);
     return DFS_FAIL;
   }
-
-  // Acquire lock to safely modify the inode data
-  LockHandleAcquire(dfs_lock);
 
   for(i = 0; i < FILE_MAX_FILENAME_LENGTH; i++) {
     inodes[handle].filename[i] = newname[i];
@@ -767,7 +773,7 @@ int DfsInodeRename(char* oldname, char* newname)
   // Guarantee null termination
   inodes[handle].filename[FILE_MAX_FILENAME_LENGTH - 1] = '\0';
 
-  LockHandleRelease(dfs_lock);
+  LockHandleRelease(inode_lock);
 
   return DFS_SUCCESS;
 }
@@ -1154,7 +1160,7 @@ static int DfsCacheAllocateSlotInternal(int blocknum) {
   slot_ptr->inuse = 1;
   slot_ptr->dirty = 0;
   slot_ptr->blocknum = (uint32)blocknum;
-  slot_ptr->last_used == ++cache_clock;
+  slot_ptr->last_used = ++cache_clock;
 
   slot_ptr->l = AQueueAllocLink(slot_ptr);
   if ((slot_ptr->l == NULL) || AQueueInsertLast(&fifo_cache_q, slot_ptr->l) == QUEUE_FAIL) {

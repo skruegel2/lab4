@@ -1,6 +1,6 @@
-Stack=0x1fffd4, pc starting at 0x1735c
+Stack=0x1fffd4, pc starting at 0x17830
 Got 2 arguments.
-Available memory: 0x372f8 -> 0x200000.
+Available memory: 0x382fc -> 0x200000.
 Argument count is 2.
 Argument 0 is -u.
 Argument 1 is pattern.dlx.obj.
@@ -14712,7 +14712,7 @@ pattern3: Pattern 3 complete. Total errors: 0
 pattern3: Done.
 No runnable processes - exiting!
 Exiting at program request.
-Instructions executed: 2289970390
-Time simulated: 2289.970 secs
-Real time elapsed: 58.892 secs
-Execution rate: 38.88M simulated instructions per real second.
+Instructions executed: 2300965841
+Time simulated: 2300.966 secs
+Real time elapsed: 59.882 secs
+Execution rate: 38.43M simulated instructions per real second.

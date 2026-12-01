@@ -17,6 +17,8 @@ no-cache/apps/os-tests/ostests.c
 
 # Build/run instructions from no-cache folder
 # All execution from bin folder
+# For debug prints, use dlxsim -D b -x os.dlx.obj -a -D b -u appname.dlx.obj 
+# where appname is fdisk, filetest, or osttests
 # os 
 mainframer.sh 'cd os && make clean'
 mainframer.sh 'cd os && make'
@@ -50,6 +52,8 @@ cache/apps/filetest2/filetest2.c
 
 # Build/run instructions from cache folder
 # All execution from cache/bin
+# For debug prints, use dlxsim -D b -x os.dlx.obj -a -D b -u appname.dlx.obj 
+# where appname is fdisk or filetest2
 # os
 mainframer.sh 'cd os && make clean'
 mainframer.sh 'cd os && make'
@@ -77,6 +81,8 @@ pattern1/os/process.c
 
 # Build/run instructions from pattern1 folder
 # All execution from pattern1/bin
+# For debug prints, use dlxsim -D b -x os.dlx.obj -a -D b -u appname.dlx.obj 
+# where appname is fdisk or pattern
 # os
 mainframer.sh 'cd os && make clean'
 mainframer.sh 'cd os && make'
@@ -104,6 +110,37 @@ pattern2/os/process.c
 
 # Build/run instructions from pattern2 folder
 # All execution from pattern2/bin
+# For debug prints, use dlxsim -D b -x os.dlx.obj -a -D b -u appname.dlx.obj 
+# where appname is fdisk or pattern
+# os
+mainframer.sh 'cd os && make clean'
+mainframer.sh 'cd os && make'
+# fdisk
+mainframer.sh 'cd apps/fdisk && make clean'
+mainframer.sh 'cd apps/fdisk && make'
+dlxsim -x os.dlx.obj -a -u fdisk.dlx.obj
+# pattern
+mainframer.sh 'cd apps/pattern && make clean'
+mainframer.sh 'cd apps/pattern && make'
+dlxsim -x os.dlx.obj -a -u pattern.dlx.obj > ./../log.txt
+
+# pattern3
+# Files changed
+pattern3/include/dfs_shared.h
+pattern3/include/files_shared.h
+pattern3/include/os/disk.h
+pattern3/include/os/files.h
+pattern3/include/os/dfs.h
+pattern3/os/files.c
+pattern3/os/traps.c
+pattern3/os/dfs.c
+pattern3/os/ostests.c
+pattern3/os/process.c
+
+# Build/run instructions from pattern3 folder
+# All execution from pattern3/bin
+# For debug prints, use dlxsim -D b -x os.dlx.obj -a -D b -u appname.dlx.obj 
+# where appname is fdisk or pattern
 # os
 mainframer.sh 'cd os && make clean'
 mainframer.sh 'cd os && make'
@@ -130,33 +167,8 @@ dyn-pattern/os/ostests.c
 dyn-pattern/os/process.c
 
 # Build/run instructions from dyn-pattern folder
-# All execution from dyn-pattern/bin
-# os
-mainframer.sh 'cd os && make clean'
-mainframer.sh 'cd os && make'
-# fdisk
-mainframer.sh 'cd apps/fdisk && make clean'
-mainframer.sh 'cd apps/fdisk && make'
-dlxsim -x os.dlx.obj -a -u fdisk.dlx.obj
-# pattern
-mainframer.sh 'cd apps/pattern && make clean'
-mainframer.sh 'cd apps/pattern && make'
-dlxsim -x os.dlx.obj -a -u pattern.dlx.obj > ./../log.txt
-
-# dyn-pattern
-# Files changed
-dyn-pattern/include/dfs_shared.h
-dyn-pattern/include/files_shared.h
-dyn-pattern/include/os/disk.h
-dyn-pattern/include/os/files.h
-dyn-pattern/include/os/dfs.h
-dyn-pattern/os/files.c
-dyn-pattern/os/traps.c
-dyn-pattern/os/dfs.c
-dyn-pattern/os/ostests.c
-dyn-pattern/os/process.c
-
-# Build/run instructions from dyn-pattern folder
+# For debug prints, use dlxsim -D b -x os.dlx.obj -a -D b -u appname.dlx.obj 
+# where appname is fdisk or pattern
 # All execution from dyn-pattern/bin
 # os
 mainframer.sh 'cd os && make clean'
